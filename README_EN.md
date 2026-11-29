@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · English
 
-A Codex skill for making scientific figures for papers and reports. Use it to create figures from data or to restyle existing plots.
+A Codex skill for preparing figures for submission to Cell, Nature, Science, and leading journals in their portfolios. Use it to create figures from data or give existing plots a consistent style.
 
 - Keep fonts, line weights, ticks, and legends consistent.
 - Save project colors so the same category has the same color across figures.

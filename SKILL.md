@@ -1,13 +1,19 @@
 ---
 name: nature-plot-studio
-description: Style and check scientific figures using the CNSPlots visual theme. Use for scientific figure styling, CNSPlots styling, 科研绘图统一风格、论文配图、统一配色. Persists project typography and color mappings in .plotskill/.
+description: >-
+  Create, revise, audit, and export static charts and scientific figures.
+  Use for 画图、作图、出图、数据可视化、科研绘图、论文配图、多面板图、改图、审图、统一配色 and submission-ready figures.
+  Also use when asked to make or review a graphical abstract or a mechanism schematic.
+  Applies a consistent visual theme and saves project colors in .plotskill/.
 metadata:
-  version: "2.0.6"
+  version: "2.0.7"
 ---
 
 # Nature Plot Studio
 
 Choose the data preparation, representation, coordinates and layout from the user's question. Apply the cnsplots 0.5.0 visual theme to that design. Honor the requested output directory (create it if needed), names, dimensions and formats.
+
+For graphical abstracts and schematics, use the requested drawing or image tools and apply the theme to editable text, strokes, spacing and color. Check depicted entities, arrows and labels against the brief and review the exported artifact at its intended size. Apply data and scale checks wherever the figure encodes data.
 
 ## Set the reading size first
 

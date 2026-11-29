@@ -1,4 +1,7 @@
 interface:
   display_name: "Nature Plot Studio"
-  short_description: "CNSPlots styling and reusable project colors"
-  default_prompt: "Use $nature-plot-studio to style this scientific figure and keep its colors consistent with the project."
+  short_description: "Create, style, and check scientific figures"
+  default_prompt: "Use $nature-plot-studio to create and check a scientific figure from these data."
+
+policy:
+  allow_implicit_invocation: true
