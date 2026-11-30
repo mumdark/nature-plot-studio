@@ -6,7 +6,7 @@ description: >-
   Also use when asked to make or review a graphical abstract or a mechanism schematic.
   Applies a consistent visual theme and saves project colors in .plotskill/.
 metadata:
-  version: "2.0.7"
+  version: "2.0.8"
 ---
 
 # Nature Plot Studio
@@ -51,7 +51,7 @@ For exact user-specified project assignments, include their label-to-hex diction
 
 | Element | Starting treatment |
 | --- | --- |
-| Text | Helvetica → Helvetica Neue → Arial → DejaVu Sans, with an installed fallback covering the script. Use 8 pt bold for a main title, 8 pt for axis names and 7 pt for ticks and keys at the intended reading width. Prefer dark essential text on a light background. A nearby colored mark or swatch can identify the category when its assigned color is too light for text. |
+| Text | Helvetica → Helvetica Neue → Arial → DejaVu Sans, with an installed fallback covering the script. At the intended reading width, default to 10 pt bold for the main title and panel identifiers, 9 pt for axis names and legend titles, and 8 pt for ticks, legend entries and other text. Prefer dark essential text on a light background. A nearby colored mark or swatch can identify the category when its assigned color is too light for text. |
 | Frame and guides | White background. Where conventional axes aid reading, use black left and bottom strokes of 0.5 pt, major ticks 2 pt long and 0.6 pt wide, 1 pt label padding and no grid by default. Adapt the frame to the coordinates. |
 | Emphasis and spacing | Give the comparison the user cares about the clearest marks and enough room to read them. Keep supporting elements visible at lower contrast. Align positions that encode the same coordinate. Reserve clear space for compact, frameless keys near the marks they explain. |
 

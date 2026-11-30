@@ -23,9 +23,10 @@ PAIRED = (
 STYLE_DEFAULTS = {
     "font_family": "Helvetica",
     "font_fallback": ["Helvetica Neue", "Arial", "DejaVu Sans"],
-    "body_pt": 7,
-    "title_pt": 8,
-    "axis_title_pt": 8,
+    "body_pt": 8,
+    "title_pt": 10,
+    "axis_title_pt": 9,
+    "legend_title_pt": 9,
     "spine_pt": 0.5,
     "major_tick_pt": 0.6,
     "major_tick_length_pt": 2,
@@ -44,6 +45,9 @@ COLOR_PRIORITY = {
 
 def resolve_style(style):
     resolved = {**STYLE_DEFAULTS, **style}
+    if "title_pt" in style and "legend_title_pt" not in style:
+        # Older project styles used the figure title size for the legend heading.
+        resolved["legend_title_pt"] = style["title_pt"]
     if resolved["font_family"] == "Helvetica with Arial/DejaVu Sans fallback":
         resolved["font_family"] = "Helvetica"
     return resolved

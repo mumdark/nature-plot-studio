@@ -14,6 +14,7 @@ theme_cnsplot <- function(style, family = cnsplot_font(style)) {
   pt_to_linewidth <- (96 / 72) / ggplot2::.pt
   tick_pt <- if (is.null(style$tick_pt)) style$body_pt else style$tick_pt
   legend_pt <- if (is.null(style$legend_pt)) style$body_pt else style$legend_pt
+  legend_title_pt <- if (is.null(style$legend_title_pt)) style$title_pt else style$legend_title_pt
   tick_padding <- ggplot2::margin(t = style$tick_label_pad_pt, unit = "pt")
   left_tick_padding <- ggplot2::margin(r = style$tick_label_pad_pt, unit = "pt")
 
@@ -35,7 +36,7 @@ theme_cnsplot <- function(style, family = cnsplot_font(style)) {
       axis.line = ggplot2::element_line(linewidth = style$spine_pt * pt_to_linewidth, colour = "black"),
       axis.ticks = ggplot2::element_line(linewidth = style$major_tick_pt * pt_to_linewidth, colour = "black"),
       axis.ticks.length = grid::unit(style$major_tick_length_pt, "pt"),
-      legend.title = ggplot2::element_text(size = style$title_pt),
+      legend.title = ggplot2::element_text(size = legend_title_pt),
       legend.text = ggplot2::element_text(size = legend_pt),
       legend.key.size = grid::unit(0.7 * legend_pt, "pt"),
       legend.background = ggplot2::element_blank(),

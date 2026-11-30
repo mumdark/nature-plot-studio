@@ -9,6 +9,8 @@ python path/to/nature-plot-studio/scripts/project_style.py --project path/to/pro
 
 Pass `--update -` to read JSON from stdin. A literal JSON object is also accepted when the shell preserves its quoting. A file path avoids shell escaping. Omit the update to initialize or load the defaults and saved state. The output includes `path`, `warnings` and `state`. Use this utility for writes so unrelated entries survive concurrent changes.
 
+Saved font sizes take precedence. To apply the current sizes to an existing project, pass `{"style":{"body_pt":8,"title_pt":10,"axis_title_pt":9,"legend_title_pt":9,"tick_pt":8,"legend_pt":8}}` as an update. Category assignments are kept when updating style.
+
 ## Categorical colors
 
 Choose a stable scope name for the variable that color represents. Register its full known domain in a stable order before drawing subsets. Different variables can have distinct scopes even if some category names coincide. Make each key's meaning clear wherever it appears.

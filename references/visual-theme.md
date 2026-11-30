@@ -6,7 +6,7 @@ Use the final display size when judging type, stroke weight, spacing and color. 
 
 | Element | Appearance at final size |
 | --- | --- |
-| Type | Try Helvetica, Helvetica Neue, Arial, then DejaVu Sans. Select an installed family that supports the actual characters. Use 8 pt for the main title and axis names, 7 pt for ticks and keys. Bold the main title and panel identifiers. Inspect minus signs, superscripts and non-Latin glyphs in the export. |
+| Type | Try Helvetica, Helvetica Neue, Arial, then DejaVu Sans. Select an installed family that supports the actual characters. Use 10 pt bold for the main title and panel identifiers, 9 pt for axis names and legend titles, and 8 pt for ticks, legend entries and other text. Inspect minus signs, superscripts and non-Latin glyphs in the export. |
 | Frame | On ordinary Cartesian coordinates, use 0.5 pt black left and bottom spines and a quiet background with the grid off. Keep or suppress individual boundaries according to what they identify. |
 | Ticks | Use black 2 pt major ticks with 0.6 pt strokes and 1 pt of label padding. Start with horizontal labels. Keep units and precision consistent across comparable scales. |
 | Marks | Judge fills, strokes and opacity against their immediate background. Give the information a reader needs first enough contrast to stand apart from guides. Resize symbols and keys together when a distinction disappears at the intended width. |

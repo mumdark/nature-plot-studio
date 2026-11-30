@@ -54,7 +54,7 @@ def rc_params(style):
         "ytick.major.pad": style["tick_label_pad_pt"],
         "legend.frameon": False,
         "legend.fontsize": legend_size,
-        "legend.title_fontsize": style["title_pt"],
+        "legend.title_fontsize": style["legend_title_pt"],
         "legend.markerscale": 0.7,
         "legend.handlelength": 0.7,
         "legend.handleheight": 0.7,

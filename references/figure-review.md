@@ -11,10 +11,10 @@ Use the [encoding checks](encoding-checks.md) for the numeric bounds and categor
 ## Export details
 
 - Compare realized font family, glyphs, effective sizes and relevant frame widths with the project theme. Check each page of a multipage file and use the exported page size after cropping.
-- Effective type size equals exported type size × reading width / exported page width. For PDF use the [inspection utility](../scripts/inspect_pdf.py) to report page geometry and extractable text sizes. Set an optional threshold for the role and medium. For paper figures, 6 pt is a useful diagnostic below the 7 pt starting size for ticks and keys. Use reported text and its role to decide what needs revision.
+- Effective type size equals exported type size × reading width / exported page width. For PDF use the [inspection utility](../scripts/inspect_pdf.py) to report page geometry and extractable text sizes. A 7 pt diagnostic can help flag small text below the 8 pt starting size for ticks and legend entries. Use the reported text and its role to decide what needs revision.
 
 ```sh
-python path/to/nature-plot-studio/scripts/inspect_pdf.py FILE.pdf --width-mm WIDTH --min-text-pt 6
+python path/to/nature-plot-studio/scripts/inspect_pdf.py FILE.pdf --width-mm WIDTH --min-text-pt 7
 ```
 
 Render or open the final PDF to judge placement and contrast, including rasterized or outlined content. When the reader needs outlined or rasterized text, inspect it visually at the same width. Keep temporary previews outside the requested deliverable folder.

@@ -10,6 +10,14 @@ A Codex skill for preparing figures for submission to Cell, Nature, Science, and
 
 Includes adapters for Matplotlib and ggplot2.
 
+## Theme preview
+
+The specimen shows the default type sizes, line weights, and categorical palettes. Main titles are 10 pt, axis and legend titles are 9 pt, and tick labels and legend entries are 8 pt.
+
+[![Theme specimen preview](references/theme-specimen.png)](references/theme-specimen.pdf)
+
+[View the PDF at its original size](references/theme-specimen.pdf)
+
 ## Install and use
 
 In Codex, run
