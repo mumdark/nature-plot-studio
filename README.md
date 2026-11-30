@@ -14,9 +14,7 @@
 
 样卡展示默认字号、线宽和分类色板。主标题 10 pt，轴名和图例标题 9 pt，刻度和图例条目 8 pt。
 
-[![主题样卡预览](references/theme-specimen.png)](references/theme-specimen.pdf)
-
-[查看原尺寸 PDF](references/theme-specimen.pdf)
+![主题样卡预览](references/theme-specimen.png)
 
 ## 安装与使用
 

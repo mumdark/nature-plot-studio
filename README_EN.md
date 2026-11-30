@@ -14,9 +14,7 @@ Includes adapters for Matplotlib and ggplot2.
 
 The specimen shows the default type sizes, line weights, and categorical palettes. Main titles are 10 pt, axis and legend titles are 9 pt, and tick labels and legend entries are 8 pt.
 
-[![Theme specimen preview](references/theme-specimen.png)](references/theme-specimen.pdf)
-
-[View the PDF at its original size](references/theme-specimen.pdf)
+![Theme specimen preview](references/theme-specimen.png)
 
 ## Install and use
 
