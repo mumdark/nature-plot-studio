@@ -1,4 +1,4 @@
-"""Compare required coordinates and categorical colors with a finished view."""
+"""Compare required identifiers, coordinates and colors with a finished view."""
 
 import argparse
 import json
@@ -6,6 +6,26 @@ from math import isfinite
 import sys
 
 from project_style import hex_color
+
+
+def check_required_ids(required, observed):
+    """Check that every required identifier is represented in the observed layer."""
+    required = dict.fromkeys(required)
+    if not required:
+        raise ValueError("No required identifiers supplied")
+    observed = set(observed)
+    missing_count = 0
+    examples = []
+    for identifier in required:
+        if identifier not in observed:
+            missing_count += 1
+            if len(examples) < 5:
+                examples.append(repr(identifier))
+    if missing_count:
+        raise ValueError(
+            f"{missing_count} of {len(required)} required identifiers missing, "
+            f"including {', '.join(examples)}"
+        )
 
 
 def check_visible_range(positions, limits):
@@ -55,11 +75,15 @@ def check_category_colors(labels, applied, registered, *, overrides=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("check", choices=("range", "colors"), help="Read named function arguments as JSON on stdin")
+    checks = {
+        "coverage": check_required_ids,
+        "range": check_visible_range,
+        "colors": check_category_colors,
+    }
+    parser.add_argument("check", choices=checks, help="Read named function arguments as JSON on stdin")
     args = parser.parse_args()
-    check = check_visible_range if args.check == "range" else check_category_colors
     try:
-        check(**json.load(sys.stdin))
+        checks[args.check](**json.load(sys.stdin))
     except (TypeError, ValueError) as error:
         parser.exit(1, f"{args.check}: {error}\n")
 

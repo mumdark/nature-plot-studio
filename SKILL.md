@@ -6,7 +6,7 @@ description: >-
   Also use when asked to make or review a graphical abstract or a mechanism schematic.
   Applies a consistent visual theme and saves project colors in .plotskill/.
 metadata:
-  version: "2.0.8"
+  version: "2.0.9"
 ---
 
 # Nature Plot Studio
@@ -15,20 +15,20 @@ Choose the data preparation, representation, coordinates and layout from the use
 
 For graphical abstracts and schematics, use the requested drawing or image tools and apply the theme to editable text, strokes, spacing and color. Check depicted entities, arrows and labels against the brief and review the exported artifact at its intended size. Apply data and scale checks wherever the figure encodes data.
 
-## Set the reading size first
+## Plan the required content and reading size
 
-Decide the width at which the reader will see the figure. Use the requested size or the destination's actual width when known. For full-width paper figures with no venue specified, use about 180 mm as a starting point. Use the actual display size for other media. Put this width into the figure or export settings before placing marks, labels and keys.
+From the prompt and source data, identify the comparison the reader must be able to make and the layers, identifiers, and ranges it requires. For each required layer, decide where the requested scope will be visible, including across detail views or pages. Use these source expectations to check the finished figure independently of the plotting code.
 
-Budget space for the longest essential label, the keys and the main comparison. If they compete for room, move or consolidate keys, shorten redundant text, or redistribute content at the chosen reading width. Additional panels or pages can help when the format allows. Keep each explicitly requested spatial comparison together and preserve its visual encodings and scale meaning in the new layout.
+Set the intended reading width before placing marks, labels and keys. Use the requested size or the destination's actual width when known. For an unspecified full-width paper figure, about 180 mm is a starting point. Budget space for the longest essential label, nearby keys and the main comparison. If they compete for space, consolidate repeated guides or redistribute content at that width. Keep related data regions aligned and preserve each requested comparison when using additional panels or pages.
 
 ## Apply the project theme
 
 Use the project directory named in the request as the root, falling back to the working directory when none is named. Resolve relative output paths against that same root. Initialize or merge `.plotskill/style.json` there with the [registry](references/project-style.md). Keep existing assignments across figures. User-specified settings take precedence within their stated scope.
 
-- When color identifies categories, register the variable's meaning and full known domain. Bind each mark and key to its label's saved color, including when showing a subset. For a new domain use Nature in order up to 10 labels. Above 10, use RGB interpolation of the ten RColorBrewer Paired anchors across the full domain. Reserve `categorical_default` for an explicitly requested project palette.
+- When color identifies categories, confirm what each value represents in the source, then compare the full known domain with the categories visible in this figure. Resolve technical identifiers to semantic categories when the source defines that relationship. Register a separate scope for each distinct variable and bind each mark and key to its label's saved color, including in subsets. For a new domain use Nature in order up to 10 labels. Above 10, use RGB interpolation of the ten RColorBrewer Paired anchors across the full domain. Reserve `categorical_default` for an explicitly requested project palette.
 - Pass labels alone for automatic choices. Record colors inherited from data as `source data` and use the user assignment for an explicit user choice.
 - For continuous color, choose a scale appropriate to the quantity. Share its units, limits, transform and color stops wherever the same values should look alike. Give missing values a distinct treatment when present.
-- Construct, annotate, lay out and export inside the theme scope. Use the Matplotlib entry below with the skill's `scripts/` on the import path. In ggplot2, use `with_cnsplot_theme(state$style, { ... })` and bind the named scale. With a specialized renderer, set the equivalent font, stroke and guide properties on the objects it creates. See the [theme and adapter reference](references/visual-theme.md).
+- Apply the theme on each execution path that writes figures, including standalone and batch runs. Construct, annotate, lay out and export inside the active theme scope. Use the Matplotlib entry below with the skill's `scripts/` on the import path. In ggplot2, use `with_cnsplot_theme(state$style, { ... })` and bind the named scale. With a specialized renderer, set the equivalent font, stroke and guide properties on the objects it creates. See the [theme and adapter reference](references/visual-theme.md).
 
 ```python
 from pathlib import Path
@@ -57,7 +57,9 @@ For exact user-specified project assignments, include their label-to-hex diction
 
 Use a short main title if helpful. Omit subtitles and explanatory text below the figure. Reserve the lower margin for the x-axis name and its ticks. Put necessary keys above, beside or in a clear part of the figure. Put additional explanation in the response if needed. The [theme specimen](references/theme-specimen.pdf) shows the default type, strokes and palette at native size.
 
-## Check the result
+## Verify before delivery
 
-1. Compare the visible limits with required numeric positions and endpoints. Compare rendered encodings with their intended meanings. Check the actual scales used for marks and keys against the saved mappings. Use the [encoding checks](references/encoding-checks.md) or equivalent native comparisons.
-2. Reopen each saved artifact at the chosen reading width. Check the actual page size and typography, and inspect boundaries and clearance around labels and keys. From the rendered figure, trace the comparison requested by the user and verify its answer and each required visual layer against the prompt and data. Correct issues, then reopen the revised file. The [PDF size check and review guide](references/figure-review.md) provide a repeatable way to find small type. Link the verified files in the response.
+1. **Content.** Reopen each saved artifact. Verify that every required layer, label and range is visible where planned, including labels on shared coordinates. Read a representative comparison directly from the export and verify it against the source data. For dense layers, compare required IDs or endpoints with the resolved marks as well as checking the rendered view.
+2. **Encodings.** Compare the mappings used by the marks and keys, including colors, scales, sizes and line widths. Preserve the distinction between measured zeros, missing values and excluded data. Read each color within its variable's own key. Use the [encoding checks](references/encoding-checks.md) or equivalent native comparisons.
+3. **Reading size.** Inspect every page at the planned width using its actual exported dimensions. Check effective type size, clearance, contrast and alignment. Reallocate space when an essential label or guide becomes hard to read.
+4. **Realized theme.** Compare representative exported fonts, text roles and applicable strokes and frames with the resolved project theme and user settings. Check for local overrides and renderer defaults when these differ. Use the [export review guide](references/figure-review.md) for PDF readback and visual checks. Correct issues, reopen the revised file and link the verified deliverables.

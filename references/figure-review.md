@@ -1,20 +1,20 @@
 # Review at reading size
 
-Open the saved artifact in its delivery format. Start with the reading width chosen before layout. At that width, trace the requested comparison from a mark to its identity, value or unit. Use identifiable source values to check the reading. At a smaller scale, check that the main comparison still attracts attention before its guides.
+Open the saved artifact in its delivery format at the reading width chosen before layout. Find a representative object using its visible label, follow the coordinates or guides, and check the resulting readout against the source. For a comparison across regions, follow the same object or coordinate through the aligned data regions. When checking a batch, open every delivered figure and page.
 
 Reserve separate space for nearby keys, titles and labels. Judge the actual panel boundaries after layout. Titles, marks and guides should have visible clearance, including where a key sits inside the figure. Repeat shared guides only where needed to read the comparison. When essential text becomes hard to read, move the guides, reduce redundant text or redistribute the content while retaining the requested information.
 
 ## Coverage and meaning
 
-Use the [encoding checks](encoding-checks.md) for the numeric bounds and categorical identities actually used. Verify the requested scope after any filtering or transformation. Inspect the outermost rendered marks as well as their coordinates. A stroke, symbol or label can extend past a boundary even when its anchor is inside. Follow the same coordinate through regions meant to align. For each required visual layer, check that its mark and guide use the same mapping. If content spans multiple pages, confirm that each required comparison remains available on the page where the reader needs it.
+Use the [encoding checks](encoding-checks.md) for required identifiers, numeric bounds and resolved colors. On the saved artifact, confirm that required labels remain visible after sharing axes, suppressing repeat guides, or splitting the content across pages. Inspect outermost rendered marks for clipping of strokes, symbols or labels even when their anchors are in range.
 
 ## Export details
 
-- Compare realized font family, glyphs, effective sizes and relevant frame widths with the project theme. Check each page of a multipage file and use the exported page size after cropping.
-- Effective type size equals exported type size × reading width / exported page width. For PDF use the [inspection utility](../scripts/inspect_pdf.py) to report page geometry and extractable text sizes. A 7 pt diagnostic can help flag small text below the 8 pt starting size for ticks and legend entries. Use the reported text and its role to decide what needs revision.
+- Use the dimensions after export and cropping. Effective type size equals exported type size × reading width / exported page width. For PDF, the [inspection utility](../scripts/inspect_pdf.py) reports page geometry, font families and extractable text sizes. An optional 7 pt diagnostic can flag material below the default 8 pt tick and legend text. Judge each finding by the role of the text and the delivery requirements.
+- Compare representative title, axis or legend text and the relevant strokes with the resolved theme. Run `--expect-text` for a few identifying labels whose absence would break the requested readout. The flag can be repeated for text expected in the same file. Readback from PDF can miss outlined, rasterized or split text. Check those results on the rendered page and confirm each label appears beside the right data.
 
 ```sh
-python path/to/nature-plot-studio/scripts/inspect_pdf.py FILE.pdf --width-mm WIDTH --min-text-pt 7
+python path/to/nature-plot-studio/scripts/inspect_pdf.py FILE.pdf --width-mm WIDTH --expect-text "LABEL"
 ```
 
-Render or open the final PDF to judge placement and contrast, including rasterized or outlined content. When the reader needs outlined or rasterized text, inspect it visually at the same width. Keep temporary previews outside the requested deliverable folder.
+Use the rendered view for placement, contrast and label clearance. If a style mismatch appears, check which theme was active at construction and writing, then check explicit layer overrides and font availability. Keep temporary previews outside the requested deliverable folder.
