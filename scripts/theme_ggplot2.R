@@ -21,13 +21,15 @@ theme_cnsplot <- function(style, family = cnsplot_font(style)) {
   ggplot2::theme_classic(base_size = style$body_pt, base_family = family) +
     ggplot2::theme(
       text = ggplot2::element_text(colour = "black"),
+      plot.title.position = "plot",
       plot.title = ggplot2::element_text(
-        size = style$title_pt, face = "bold", margin = ggplot2::margin(b = 4, unit = "pt")
+        size = style$title_pt, face = "bold", colour = "black", hjust = 0.5,
+        margin = ggplot2::margin(b = 4, unit = "pt")
       ),
       plot.subtitle = ggplot2::element_blank(),
       plot.caption = ggplot2::element_blank(),
-      plot.tag = ggplot2::element_text(size = style$title_pt, face = "bold"),
-      axis.title = ggplot2::element_text(size = style$axis_title_pt),
+      plot.tag = ggplot2::element_blank(),
+      axis.title = ggplot2::element_text(size = style$axis_title_pt, colour = "black"),
       axis.title.x.bottom = ggplot2::element_text(margin = ggplot2::margin(t = 2, unit = "pt")),
       axis.title.y.left = ggplot2::element_text(margin = ggplot2::margin(r = 2, unit = "pt")),
       axis.text = ggplot2::element_text(size = tick_pt, colour = "black"),
@@ -36,8 +38,9 @@ theme_cnsplot <- function(style, family = cnsplot_font(style)) {
       axis.line = ggplot2::element_line(linewidth = style$spine_pt * pt_to_linewidth, colour = "black"),
       axis.ticks = ggplot2::element_line(linewidth = style$major_tick_pt * pt_to_linewidth, colour = "black"),
       axis.ticks.length = grid::unit(style$major_tick_length_pt, "pt"),
-      legend.title = ggplot2::element_text(size = legend_title_pt),
-      legend.text = ggplot2::element_text(size = legend_pt),
+      legend.title = ggplot2::element_text(size = legend_title_pt, colour = "black"),
+      legend.text = ggplot2::element_text(size = legend_pt, colour = "black"),
+      strip.text = ggplot2::element_text(colour = "black"),
       legend.key.size = grid::unit(0.7 * legend_pt, "pt"),
       legend.background = ggplot2::element_blank(),
       legend.key = ggplot2::element_blank()
@@ -49,6 +52,42 @@ with_cnsplot_theme <- function(style, code, family = cnsplot_font(style)) {
   previous <- ggplot2::theme_set(theme_cnsplot(style, family))
   on.exit(ggplot2::theme_set(previous), add = TRUE)
   force(code)
+}
+
+# Draw each PDF once and inspect the batch in one process before publication.
+ggsave_checked_pdf <- function(filename, plot, inspector, ..., python = "python", allow_colored_title = FALSE) {
+  if (!length(filename) || any(tolower(tools::file_ext(filename)) != "pdf")) {
+    stop("Expected PDF filenames.", call. = FALSE)
+  }
+  plots <- if (length(filename) == 1L) list(plot) else plot
+  if (length(plots) != length(filename) || anyDuplicated(filename)) {
+    stop("Supply one plot per distinct PDF filename.", call. = FALSE)
+  }
+  candidates <- vapply(dirname(filename), function(folder) {
+    dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+    tempfile(pattern = ".plot-", tmpdir = folder, fileext = ".pdf")
+  }, character(1))
+  on.exit(unlink(candidates), add = TRUE)
+  for (i in seq_along(filename)) ggplot2::ggsave(candidates[i], plot = plots[[i]], ...)
+  titles <- vapply(plots, function(p) {
+    title <- p$labels$title
+    if (!is.character(title) || length(title) != 1L || is.na(title) || grepl("\n", title, fixed = TRUE)) return("")
+    # Pass ASCII arguments on Windows even for titles in another script.
+    paste(sprintf("%02x", as.integer(charToRaw(enc2utf8(title)))), collapse = "")
+  }, character(1))
+  options <- c("--check-overlap", paste0("--page-title-utf8=", titles))
+  if (allow_colored_title) options <- c(options, "--allow-colored-title")
+  report <- suppressWarnings(system2(
+    python, c("-B", "-X", "utf8", shQuote(inspector), shQuote(candidates), options),
+    stdout = TRUE, stderr = TRUE
+  ))
+  if (!is.null(attr(report, "status"))) {
+    for (i in seq_along(filename)) report <- sub(basename(candidates[i]), basename(filename[i]), report, fixed = TRUE)
+    stop(paste(c("Could not verify the PDF text layout.", report), collapse = "\n"), call. = FALSE)
+  }
+  published <- file.rename(candidates, filename)
+  if (!all(published)) stop("Could not publish: ", paste(filename[!published], collapse = ", "), call. = FALSE)
+  invisible(filename)
 }
 
 # Pass a registered state$continuous entry from jsonlite::read_json().

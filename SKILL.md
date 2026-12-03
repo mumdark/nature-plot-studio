@@ -6,7 +6,7 @@ description: >-
   Also use when asked to make or review a graphical abstract or a mechanism schematic.
   Applies a consistent visual theme and saves project colors in .plotskill/.
 metadata:
-  version: "2.0.9"
+  version: "2.0.13"
 ---
 
 # Nature Plot Studio
@@ -19,7 +19,13 @@ For graphical abstracts and schematics, use the requested drawing or image tools
 
 From the prompt and source data, identify the comparison the reader must be able to make and the layers, identifiers, and ranges it requires. For each required layer, decide where the requested scope will be visible, including across detail views or pages. Use these source expectations to check the finished figure independently of the plotting code.
 
+Choose the plotting interface before writing layout code. For a figure whose layers share identities, coordinates, ordering or connections, first look for an available plotting function or compositor that manages those relationships together. Use it when it supports the required data and visual encoding. Check that its defaults preserve the requested analysis and scope, and pass precomputed inputs when needed. Apply the project theme through the returned figure, axes or styling hooks.
+
+Build simple layers with native marks. For a custom composite, reuse supported parts and keep one authoritative layout for related layers. Reserve space for guides before final placement so they cannot resize one of several aligned regions independently. Retain the IDs, positions and connection arrays used for drawing and compare actual positions in the final canvas after guides and layout are applied.
+
 Set the intended reading width before placing marks, labels and keys. Use the requested size or the destination's actual width when known. For an unspecified full-width paper figure, about 180 mm is a starting point. Budget space for the longest essential label, nearby keys and the main comparison. If they compete for space, consolidate repeated guides or redistribute content at that width. Keep related data regions aligned and preserve each requested comparison when using additional panels or pages.
+
+Keep the chosen point sizes during layout. Use measured rows, columns or label blocks instead of fixed offsets for neighboring text. Run the automatic text check in the export path. If text still collides, reallocate space, wrap or stagger labels while preserving their meaning and anchors. Report any required text the available space cannot accommodate. See [fixed-size text layout](references/visual-theme.md#fixed-size-text-layout).
 
 ## Apply the project theme
 
@@ -33,6 +39,7 @@ Use the project directory named in the request as the root, falling back to the 
 ```python
 from pathlib import Path
 from theme_matplotlib import project_theme
+from text_layout import save_figure
 
 project_root = Path(project_directory).absolute()
 destination = project_root / output_file
@@ -41,8 +48,7 @@ request = {"categorical": {scope: {"description": meaning, "labels": list(domain
 with project_theme(project_root, update=request) as state:
     colors = state["categorical"][scope]["colors"]
     fig = build_figure(data, colors, width_mm=reading_width)  # Agent-defined figure
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(destination)
+    save_figure(fig, destination)  # Pass colored_text for deliberate text colors.
 ```
 
 For exact user-specified project assignments, include their label-to-hex dictionary as `colors` in the scope request. With no new scales or settings, omit `update` and use the saved style.
@@ -51,15 +57,17 @@ For exact user-specified project assignments, include their label-to-hex diction
 
 | Element | Starting treatment |
 | --- | --- |
-| Text | Helvetica → Helvetica Neue → Arial → DejaVu Sans, with an installed fallback covering the script. At the intended reading width, default to 10 pt bold for the main title and panel identifiers, 9 pt for axis names and legend titles, and 8 pt for ticks, legend entries and other text. Prefer dark essential text on a light background. A nearby colored mark or swatch can identify the category when its assigned color is too light for text. |
+| Text | Helvetica → Helvetica Neue → Arial → DejaVu Sans, with an installed fallback covering the script. Start with 10 pt bold for the main title, 9 pt for axis names and legend titles, and 8 pt for ticks, legend entries and other labels. Use pure black (`#000000`) for text, including titles and all axis and legend text. Use assigned category colors for direct group labels when readable and honor explicitly requested text colors. |
 | Frame and guides | White background. Where conventional axes aid reading, use black left and bottom strokes of 0.5 pt, major ticks 2 pt long and 0.6 pt wide, 1 pt label padding and no grid by default. Adapt the frame to the coordinates. |
 | Emphasis and spacing | Give the comparison the user cares about the clearest marks and enough room to read them. Keep supporting elements visible at lower contrast. Align positions that encode the same coordinate. Reserve clear space for compact, frameless keys near the marks they explain. |
 
-Use a short main title if helpful. Omit subtitles and explanatory text below the figure. Reserve the lower margin for the x-axis name and its ticks. Put necessary keys above, beside or in a clear part of the figure. Put additional explanation in the response if needed. The [theme specimen](references/theme-specimen.pdf) shows the default type, strokes and palette at native size.
+Use one short main title when helpful and center it on the final canvas. Use short content labels when panels need identifying. Omit subtitles, alphabetic or numeric panel tags, and explanatory text below the figure. Keep the bottom margin for the x-axis name, units and tick labels. Put keys above, beside or inside a reserved region. Put explanations of methods and sources outside the figure. Omit decorative dots and terminal periods in titles and short display labels. Preserve punctuation needed for data, names, units and statistics. The [theme specimen](references/theme-specimen.pdf) shows the default type, strokes and palette at native size.
 
 ## Verify before delivery
 
-1. **Content.** Reopen each saved artifact. Verify that every required layer, label and range is visible where planned, including labels on shared coordinates. Read a representative comparison directly from the export and verify it against the source data. For dense layers, compare required IDs or endpoints with the resolved marks as well as checking the rendered view.
-2. **Encodings.** Compare the mappings used by the marks and keys, including colors, scales, sizes and line widths. Preserve the distinction between measured zeros, missing values and excluded data. Read each color within its variable's own key. Use the [encoding checks](references/encoding-checks.md) or equivalent native comparisons.
-3. **Reading size.** Inspect every page at the planned width using its actual exported dimensions. Check effective type size, clearance, contrast and alignment. Reallocate space when an essential label or guide becomes hard to read.
-4. **Realized theme.** Compare representative exported fonts, text roles and applicable strokes and frames with the resolved project theme and user settings. Check for local overrides and renderer defaults when these differ. Use the [export review guide](references/figure-review.md) for PDF readback and visual checks. Correct issues, reopen the revised file and link the verified deliverables.
+1. **Resolved structure.** Once layout is final, run the applicable [encoding checks](references/encoding-checks.md) or equivalent native comparisons: required IDs and bounds, positions shared across layers, and connection identities and attachment positions. Check interval conflicts only in regions intended for exclusive occupancy. Expected values come from the requested data or authoritative layout; observed values come from the actual drawing inputs after reordering and transforms. Do not compare two copies of the expectations. Keep legitimate overlap and repeated relationships.
+2. **Encodings.** Compare the mappings used by marks and keys, including colors, scales, sizes and line widths. Preserve measured zeros, missing values and exclusions. Reuse the existing mapping checks and project registry.
+3. **Reading size and theme.** Run the existing text, title and color checks on export at the planned width, keeping the chosen point sizes. Check effective type size against the final canvas. A passing native text check does not need a second PDF overlap pass. Use the [export review guide](references/figure-review.md) when inspecting existing artifacts or when native geometry is unavailable.
+4. **Delivery.** Confirm successful export to each requested file. Correct the implicated layout or mapping and repeat only the affected checks and export. State any required property that could not be verified. These checks do not certify occlusion, arbitrary path shape or visual quality; use targeted artifact review when that remains uncertain or the user requests it.
+
+Run structural checks in memory once per finalized layout, reusing bulk arrays and indexes. They require no extra render, screenshot or review agent. Do not add a fixed redraw loop. If a backend resolves coordinates only while rendering, collect the needed arrays during that existing render and check before publishing the file. Recheck whenever later changes invalidate the checked geometry.

@@ -7,6 +7,7 @@ A Codex skill for preparing figures for submission to Cell, Nature, Science, and
 - Keep fonts, line weights, ticks, and legends consistent.
 - Save project colors so the same category has the same color across figures.
 - Check the exported figure for small text, overlap, and clipping at its intended size.
+- Reuse layout results to check alignment, connections, and regions that need separate space.
 
 Includes adapters for Matplotlib and ggplot2.
 
