@@ -19,10 +19,10 @@ The specimen shows the default type sizes, line weights, and categorical palette
 
 ## Install and use
 
-In Codex, run
+To install, send this prompt in WorkBuddy, Codex, or another tool that supports skills.
 
 ```text
-$skill-installer Install the skill at the root of https://github.com/mumdark/nature-plot-studio
+Please install the skill from the root of the https://github.com/mumdark/nature-plot-studio repository.
 ```
 
 Then call the skill

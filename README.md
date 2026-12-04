@@ -19,10 +19,10 @@
 
 ## 安装与使用
 
-在 Codex 中安装
+在 WorkBuddy、Codex 等支持技能的工具中，发送下面这条提示词安装。
 
 ```text
-$skill-installer 请安装 https://github.com/mumdark/nature-plot-studio 仓库根目录下的技能
+请安装 https://github.com/mumdark/nature-plot-studio 仓库根目录下的技能。
 ```
 
 安装后调用
