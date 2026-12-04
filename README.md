@@ -30,3 +30,5 @@ $skill-installer 请安装 https://github.com/mumdark/nature-plot-studio 仓库�
 ```text
 $nature-plot-studio 用当前目录的数据画一张论文配图，导出为 PDF。
 ```
+
+已安装的技能会在每次绘图任务开始时检查 GitHub `main`，网络不可用时继续使用本地版本。[版本同步说明](references/upstream-sync.md)

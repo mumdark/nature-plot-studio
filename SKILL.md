@@ -6,10 +6,14 @@ description: >-
   Also use when asked to make or review a graphical abstract or a mechanism schematic.
   Applies a consistent visual theme and saves project colors in .plotskill/.
 metadata:
-  version: "2.0.13"
+  version: "2.2.13"
 ---
 
 # Nature Plot Studio
+
+## First: Select the skill version
+
+Before planning each drawing task or loading any drawing resources, run the [version-selection instructions](references/upstream-sync.md) once. Use an available GitHub or Git tool to check the `main` commit of `mumdark/nature-plot-studio`. If it differs from the local version, select the complete snapshot for that commit. If the check or update cannot finish promptly, use the last complete local version. A batch checks once and uses one version throughout. Honor explicitly pinned versions and requests to work offline. When reading a selected snapshot, skip its version-selection section for this task and resolve its drawing instructions, references and scripts from that snapshot.
 
 Choose the data preparation, representation, coordinates and layout from the user's question. Apply the cnsplots 0.5.0 visual theme to that design. Honor the requested output directory (create it if needed), names, dimensions and formats.
 

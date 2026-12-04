@@ -30,3 +30,5 @@ Then call the skill
 ```text
 $nature-plot-studio Make a manuscript figure from the data in this folder and export it as a PDF.
 ```
+
+At the start of each plotting task, the installed skill checks GitHub `main` and uses a local version if the network is unavailable. [Version sync](references/upstream-sync.md)
