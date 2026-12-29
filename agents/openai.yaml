@@ -1,6 +1,6 @@
 interface:
   display_name: "Nature Plot Studio"
-  short_description: "Create, style, and check scientific figures"
+  short_description: "Create figures, reuse plotting code, or reproduce a reference"
   default_prompt: "Use $nature-plot-studio to create and check a scientific figure from these data."
 
 policy:

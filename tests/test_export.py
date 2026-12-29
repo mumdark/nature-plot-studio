@@ -1,6 +1,7 @@
 """Regression checks for theme, fixed text size and safe publication."""
 
 from pathlib import Path
+import json
 import sys
 import tempfile
 import unittest
@@ -25,7 +26,7 @@ class RegistryTests(unittest.TestCase):
     def test_nature_paired_and_saved_user_colors(self):
         with tempfile.TemporaryDirectory() as folder:
             small = [str(i) for i in range(10)]
-            large = [str(i) for i in range(12)]
+            large = [f"g{i}" for i in range(12)]
             result = update_project(folder, {"categorical": {
                 "small": {"description": "first variable", "labels": small},
                 "large": {"description": "second variable", "labels": large},
@@ -36,6 +37,70 @@ class RegistryTests(unittest.TestCase):
             saved = update_project(folder)["state"]["categorical"]
             self.assertEqual(saved["small"]["colors"]["0"], "#123456")
             self.assertEqual(saved["large"]["colors"], result["large"]["colors"])
+
+
+    def test_flat_groups_lock_and_priority(self):
+        with tempfile.TemporaryDirectory() as folder:
+            def apply(**update):
+                return update_project(folder, {"groups": update})["state"]["groups"]
+            self.assertEqual(apply(labels=["A", "B"]), {"A": NATURE[0], "B": NATURE[1]})
+            self.assertEqual(apply(labels=["B"])["B"], NATURE[1])
+            self.assertEqual(apply(labels=["B", "A"], data_colors={"A": "#EEEEEE"})["A"], NATURE[0])
+            self.assertEqual(apply(colors={"A": "#FFFFFF"}, color_source="agent assignments")["A"], NATURE[0])
+            update_project(folder, {"categorical_default": {"colors": ["#123456", "#654321"]}})
+            colors = apply(labels=["A", "C", "D"], data_colors={"C": "#112233"})
+            self.assertEqual([colors[k] for k in "ACD"], [NATURE[0], "#112233", "#123456"])
+            self.assertEqual(apply(colors={"A": "#ABCDEF"}, data_colors={"A": "#000000"})["A"], "#ABCDEF")
+            self.assertEqual(apply(data_colors={"A": "#000000"})["A"], "#ABCDEF")
+            self.assertNotIn("categorical", update_project(folder)["state"])
+
+    def test_same_color_conflict_warns_without_recoloring(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for label in ("A", "B"):
+                update_project(folder, {"groups": {"labels": [label]}})
+            result = update_project(folder, {"groups": {"labels": ["B", "A"]}})
+            self.assertEqual(result["state"]["groups"], dict.fromkeys("AB", NATURE[0]))
+            self.assertTrue(any("share a color" in w for w in result["warnings"]))
+
+    def test_legacy_names_share_one_color(self):
+        with tempfile.TemporaryDirectory() as folder:
+            def old(key, **update):
+                return update_project(folder, {"categorical": {key: update}})["state"]
+            old("group", labels=["A", "B"])
+            state = old("Treatment", labels=["B", "A"], colors={"A": "#000000"}, color_source="source data")
+            self.assertEqual(state["categorical"]["Treatment"]["colors"], {"A": NATURE[0], "B": NATURE[1]})
+            old("Group", colors={"A": "#112233"})
+            state = update_project(folder)["state"]
+            for entry in state["categorical"].values():
+                self.assertEqual(entry["colors"]["A"], "#112233")
+
+    def test_growth_uses_current_comparison_only(self):
+        with tempfile.TemporaryDirectory() as folder:
+            def register(labels):
+                return update_project(folder, {"groups": {"labels": labels}})["state"]["groups"]
+            register(["A", "B"])
+            colors = register(list("ABCDEFGHIJK"))
+            self.assertEqual([colors[k] for k in "ABC"], [*NATURE[:2], paired_colors(11)[0]])
+            self.assertEqual(register(["X", "Y"])["X"], NATURE[0])
+
+    def test_migration_conflict_is_local_and_reversible_before_resolution(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / ".plotskill" / "style.json"
+            path.parent.mkdir()
+            legacy = {"style": {"body_pt": 10}, "continuous": {"x": {"label": "X"}},
+                      "categorical": {"one": {"colors": {"A": "#111111", "B": "#333333"}},
+                                      "two": {"colors": {"A": "#222222", "B": "#333333"}}}}
+            path.write_text(json.dumps(legacy), encoding="utf-8")
+            state = update_project(folder)["state"]
+            self.assertEqual(state["groups"], {"B": "#333333"})
+            self.assertEqual(state["continuous"], legacy["continuous"])
+            self.assertEqual(state["style"]["body_pt"], 10)
+            before = path.read_bytes()
+            with self.assertRaisesRegex(ValueError, "Conflicting legacy"):
+                update_project(folder, {"groups": {"labels": ["A"]}})
+            self.assertEqual(path.read_bytes(), before)
+            update_project(folder, {"groups": {"colors": {"A": "#777777"}}})
+            self.assertEqual(update_project(folder)["state"]["groups"]["A"], "#777777")
 
 
 @unittest.skipIf(plt is None, "Matplotlib and PyMuPDF required for export regression")

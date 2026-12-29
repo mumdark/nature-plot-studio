@@ -13,34 +13,22 @@ Saved font sizes take precedence. To apply the current sizes to an existing proj
 
 ## Categorical colors
 
-Choose a stable scope name for the variable that color represents. Register its full known domain in a stable order before drawing subsets. Different variables can have distinct scopes even if some category names coincide. Make each key's meaning clear wherever it appears.
+Use one project-wide dictionary keyed by exact group name. The saved `groups` maps names directly to hex colors. `group_sources` records provenance. No variable identifier is needed. Register the full known set for a comparison, even if this figure only shows a subset. Use the returned mapping after registration.
 
 ```python
-scale_update = {
-    "categorical": {
-        scope: {"description": meaning, "labels": list(domain_labels)}
-    }
-}
+request = {"groups": {"labels": list(domain_labels)}}
+state = update_project(project_root, request)["state"]
+mark_colors = [state["groups"][label] for label in visible_labels]
 ```
 
-Supply `scope` and `meaning` as strings and `domain_labels` as the ordered category names (strings). Pass this update to the [theme adapter](visual-theme.md), or call `update_project(project_root, scale_update)` from `project_style` and take the returned `state`. For each displayed label, use the exact color assigned to that label.
+In R, call the same registry CLI and use `unlist(state$groups, use.names = TRUE)[as.character(visible_labels)]`. Match marks and legends by name, never by index. Use the same project root even when exporting elsewhere.
 
-```python
-by_label = state["categorical"][scope]["colors"]
-mark_colors = [by_label[label] for label in visible_labels]
-```
+1. Only explicit user recoloring changes a saved assignment. Pass those exact pairs in `groups.colors`. For a requested full remap, resolve the user's palette against the intended ordered labels and pass those pairs. Keep single-figure overrides out of the registry.
+2. Preserve every saved color, including automatic colors, across new files, changed column names, ordering and subsets. Never infer a new identity from a variable name. Preserve case, punctuation and meaningful whitespace. Resolve aliases only from documented equivalence.
+3. For new names, pass metadata as `groups.data_colors`. Set `categorical_default` with `name` and ordered hex `colors` only for a user-specified project palette. It supplies unused colors for remaining new groups. Set it to `null` to clear the default without recoloring.
+4. Fill gaps in registration order using Nature for up to 10 groups or RGB interpolation of the ten Paired anchors for larger comparisons. Unrelated project entries do not count. If previously separate groups share a color, preserve it and add another distinguishing cue or request an explicit change.
 
-In R, `unlist(state$categorical[[scope]]$colors)` gives the equivalent named vector. Use the same assignments for marks and their keys. Restrict overrides to the scope the user specified.
-
-| Choice | Registration behaviour |
-| --- | --- |
-| Automatic | Omit `categorical_default` and scope `palette`. A fresh domain of up to 10 labels uses ordered Nature. A larger domain receives RGB interpolation of the ten Paired anchors, equivalent to `grDevices::colorRampPalette(RColorBrewer::brewer.pal(10, "Paired"))(n)`. Domain growth preserves existing assignments. |
-| Explicit project palette | Send `categorical_default` with `name` and ordered hex `colors`. This supplies new assignments in scopes without their own palette. A short palette yields a warning and automatic fallback. Set it to `null` to resume automatic assignment. An existing assignment keeps its color until explicitly recolored. |
-| Explicit scope palette | Set `palette` on that categorical scope with an ordered list of hex colors. This replaces its assignments in registration order. Include any exact label overrides to retain in the same update. |
-| Exact label choice | Send a label-to-hex dictionary in the scope's `colors`. The default source for explicit colors is the user. For colors supplied by input metadata or by the agent, set `color_source` to `"source data"` or `"agent assignments"`, respectively. The utility tracks origin per label and protects higher-priority choices. |
-| Single-figure choice | Apply the requested local override to the marks and the corresponding key for this figure. |
-
-The interpolator accepts any category count. At large counts, neighboring or repeated colors can require an additional distinguishing cue at the intended reading width. For an explicit change to shared existing assignments, regenerate earlier exports covered by the user's request.
+Legacy `categorical` entries are imported automatically. Older scripts can still register labels through the old interface. Their mappings follow the same project-wide locks. If a name has conflicting historical colors, keep both records and ask which color to use before drawing that group. Other groups remain usable. Resolve with an explicit `groups.colors` assignment. Continuous scales stay separate by quantity.
 
 ## Shared continuous scales
 
@@ -51,3 +39,35 @@ Use `transform: "log10"` for a positive logarithmic scale or the default `"linea
 - In Python, `cmap, norm = continuous_scale(state["continuous"][scope])` from `theme_matplotlib` supplies the rendering pair. Pass both to the chosen backend objects.
 - In R, `scale_cnsplot_continuous(state$continuous[[scope]], aesthetic = channel)` from the R adapter supplies the ggplot2 scale. Set `channel` to the active aesthetic.
 - For legacy entries that only name a backend palette, add exact stops in data units when sharing the scale across backends.
+
+## Reuse and Reproduce
+
+This section applies only to inherited designs. Use the [registry](../scripts/project_style.py) directly, without the Create theme or export wrapper. Use the user's project root, defaulting to the original working directory, even when running a script elsewhere. Initialize a missing registry and retain the existing one. Do not replace its style with the script's or image's typography, sizes or decorations.
+
+Use exact group names in `groups.labels` for the full target comparison. Select one field, even when the mapping is empty. For Reuse use `groups.code_colors` from the original implementation. For Reproduce use `groups.reference_colors` from the identified marks and keys. Supply reliable label-to-hex pairs only. Omit uncertain correspondences. Do not copy the reference's entire palette without matching the labels.
+
+The first applicable source determines the group color.
+
+1. The user's explicit change, limited to the requested scope. Use `groups.colors` for persistent user assignments only. Apply a one-figure override to that figure's marks and keys without storing the override.
+2. The saved project group assignment, including previously generated colors.
+3. An unused color from the user-defined project palette (`categorical_default`).
+4. The matched original code or reference color.
+5. The target data's `groups.data_colors`.
+6. Nature for up to 10 target groups, otherwise Paired interpolation.
+
+Resolve colors before rendering and save the same request after a successful export. In Python, pass the inherited mapping to `update_project`.
+
+```python
+from project_style import update_project
+
+field = {"reuse": "code_colors", "reproduce": "reference_colors"}[mode.lower()]
+request = {"groups": {"labels": list(domain), field: inherited_colors}}
+preview = update_project(project_root, request, preview=True)
+by_label = preview["state"]["groups"]
+# Bind by_label to the original marks and keys, then export and verify.
+saved = update_project(project_root, request)
+```
+
+For other backends use the registry CLI with `--preview`, then submit the same update without that flag after success. Check warnings and compare the colors actually drawn to the saved map. If a concurrent writer changed a relevant assignment, reconcile just that output. No groups means no categorical imports. A plain registry load suffices.
+
+Leave text, borders, backgrounds, decoration and unrelated scientific color conventions intact. For continuous color reuse a saved scale only for the same quantity, units and transform, with a suitable range. Never silently clip new data to an old range. Keep incompatible scales separate.

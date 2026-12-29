@@ -33,14 +33,6 @@ STYLE_DEFAULTS = {
     "tick_label_pad_pt": 1,
 }
 COLOR_SOURCES = {"user assignments", "source data", "agent assignments"}
-COLOR_PRIORITY = {
-    "user assignments": 5,
-    "user palette": 5,
-    "project palette": 4,
-    "legacy protected": 4,
-    "source data": 3,
-    "agent assignments": 2,
-}
 
 
 def resolve_style(style):
@@ -77,100 +69,152 @@ def hex_color(color):
     return color.upper()
 
 
-def existing_color_sources(entry, colors):
-    saved = entry.get("color_sources", {})
-    sources = entry.get("sources", [])
-    if len(sources) == 1:
-        legacy = sources[0]
-    elif any(COLOR_PRIORITY.get(source, 0) >= 4 for source in sources):
-        legacy = "legacy protected"
-    else:
-        legacy = "legacy"
-    return {label: saved.get(label, legacy) for label in colors}
+def import_groups(state):
+    """Collect unambiguous legacy mappings without choosing between conflicting colors."""
+    colors = state.setdefault("groups", {})
+    origins = state.setdefault("group_sources", {})
+    conflicts = set()
+    saved = set(colors)
+    for entry in state.get("categorical", {}).values():
+        for label, value in entry.get("colors", {}).items():
+            if label in saved or label in conflicts:
+                continue
+            color = hex_color(value)
+            if label in colors and colors[label] != color:
+                conflicts.add(label)
+                colors.pop(label)
+                origins.pop(label, None)
+            else:
+                colors[label] = color
+                origins[label] = entry.get("color_sources", {}).get(label, "legacy")
+    return conflicts
 
 
-def update_categories(entry, update, warnings, project_palette=None):
+def assign_groups(state, update, warnings, conflicts, palette=None, *, inherit=None):
+    """Lock by group name across the project. Allocate against the current domain only."""
     labels = update.get("labels", [])
     if not isinstance(labels, list) or any(not isinstance(label, str) for label in labels):
-        raise ValueError("Categorical labels must be an array of strings")
-    colors = dict(entry.get("colors", {}))
-    origins = existing_color_sources(entry, colors)
-    explicit = {label: hex_color(color) for label, color in update.get("colors", {}).items()}
-    domain = list(dict.fromkeys([*colors, *labels, *explicit]))
+        raise ValueError("Group labels must be an array of strings")
+    colors, origins = state["groups"], state["group_sources"]
+    explicit = {k: hex_color(v) for k, v in update.get("colors", {}).items()}
     source = update.get("color_source", "user assignments")
-    if explicit and source not in COLOR_SOURCES:
+    if source not in COLOR_SOURCES:
         raise ValueError(f"Unknown explicit color source: {source!r}")
-
-    if "palette" in update:
-        palette = update["palette"]
-        if not isinstance(palette, list) or not palette:
-            raise ValueError("An explicit palette must be a nonempty array of hex colors")
-        entry["palette"] = [hex_color(color) for color in palette]
-        entry["palette_name"] = update.get("palette_name", "user")
-        colors = dict(zip(domain, entry["palette"]))
-        origins = dict.fromkeys(colors, "user palette")
-    if explicit and source == "user assignments":
+    if inherit is not None:
+        if "labels" not in update or not isinstance(update[inherit], dict):
+            raise ValueError(f"Supply groups.labels and a groups.{inherit} mapping")
+        if source != "user assignments" or explicit.keys() - set(labels):
+            raise ValueError("Use groups.colors only for user assignments to the target labels")
+        # Original figures may include groups absent from the new comparison.
+        domain = list(dict.fromkeys(labels))
+        data = update.get("data_colors", {})
+        if not isinstance(data, dict):
+            raise ValueError("Supply groups.data_colors as a mapping")
+    else:
+        data = {k: hex_color(v) for k, v in update.get("data_colors", {}).items()}
+        domain = list(dict.fromkeys([*labels, *explicit, *data]))
+    if any(not isinstance(k, str) or not k.strip() for k in domain):
+        raise ValueError("Use nonempty strings for group names")
+    if source == "user assignments":
         colors.update(explicit)
         origins.update(dict.fromkeys(explicit, source))
+        conflicts.difference_update(explicit)
+    elif source == "source data":
+        data.update(explicit)
+    unresolved = conflicts.intersection(domain)
+    if unresolved:
+        raise ValueError("Conflicting legacy colors. Specify groups.colors for: " +
+                         ", ".join(sorted(unresolved)[:5]))
 
-    custom = entry.get("palette", [])
-    for label, color in zip(domain, custom):
-        if label not in colors:
-            colors[label] = color
-            origins[label] = "user palette"
+    def fill(candidates, origin):
+        used = {colors[k] for k in domain if k in colors}
+        available = (c for c in dict.fromkeys(candidates) if c not in used)
+        for key in domain:
+            if key not in colors:
+                color = next(available, None)
+                if color is None:
+                    break
+                colors[key], origins[key] = color, origin
 
-    if project_palette and not custom:
-        missing = [label for label in domain if label not in colors]
-        used = set(colors.values())
-        available = [color for color in dict.fromkeys(project_palette["colors"]) if color not in used]
-        inherited = dict(zip(missing, available))
-        colors.update(inherited)
-        origins.update(dict.fromkeys(inherited, "project palette"))
-
-    if explicit and source != "user assignments":
-        ignored = []
-        for label, color in explicit.items():
-            if COLOR_PRIORITY.get(origins.get(label), 0) > COLOR_PRIORITY[source]:
-                if colors[label] != color:
-                    ignored.append(label)
+    if inherit is not None:
+        # Reuse and Reproduce give the project palette first choice for new groups.
+        if state.get("categorical_default"):
+            fill(state["categorical_default"]["colors"], "project palette")
+        inherited = update[inherit]
+        origin = "original code" if inherit == "code_colors" else "reference figure"
+        for key in domain:
+            if key in colors:
                 continue
-            colors[label] = color
-            origins[label] = source
-        if ignored:
-            warnings.append(f"Kept higher-priority colors for {', '.join(ignored)}.")
+            if key in inherited:
+                colors[key], origins[key] = hex_color(inherited[key]), origin
+            elif key in data:
+                colors[key], origins[key] = hex_color(data[key]), "source data"
+    else:
+        for label, value in data.items():
+            if label not in colors:
+                colors[label], origins[label] = value, "source data"
+            elif colors[label] != value:
+                warnings.append(f"Kept saved or user color for {label} over source data.")
 
-    missing = [label for label in domain if label not in colors]
-    if missing:
-        if custom or project_palette:
-            scope = "Scope" if custom else "Project"
-            warnings.append(f"{scope} palette has too few available colors. The automatic palette fills the remaining labels.")
-        scheme = "Nature" if len(domain) <= len(NATURE) else "Paired interpolation"
-        candidates = NATURE if scheme == "Nature" else paired_colors(len(domain))
-        # Reserve registered and explicit colors before assigning automatic colors.
-        used = set(colors.values())
-        available = [color for color in dict.fromkeys(candidates) if color not in used] if used else list(candidates)
-        if len(available) < len(missing):
-            extra = paired_colors(max(32, 2 * len(domain)))
-            initial = used.union(available)
-            available.extend(color for color in dict.fromkeys(extra) if color not in initial)
-        if len(available) < len(missing):
-            available.extend(candidates)
-        for label, color in zip(missing, available):
-            colors[label] = color
-            origins[label] = scheme if color in candidates else "Paired interpolation"
+    if palette:
+        fill(palette, "user palette")
+    if inherit is None and state.get("categorical_default"):
+        fill(state["categorical_default"]["colors"], "project palette")
+    if source == "agent assignments":
+        for key, value in explicit.items():
+            if key not in colors:
+                colors[key], origins[key] = value, source
+    if any(k not in colors for k in domain):
+        if palette or state.get("categorical_default"):
+            warnings.append("Palette exhausted. Automatic colors fill the remaining groups.")
+        if len(domain) <= len(NATURE):
+            fill(NATURE, "Nature")
+        else:
+            fill(paired_colors(len(domain)), "Paired interpolation")
+        if any(k not in colors for k in domain):
+            fill(paired_colors(max(32, 2 * len(domain))), "Paired interpolation")
+        for i, key in enumerate(domain):
+            if key not in colors:
+                colors[key], origins[key] = PAIRED[i % len(PAIRED)], "Paired interpolation"
+    if len({colors[k] for k in domain}) < len(domain):
+        warnings.append("Some groups share a color. Keep locked colors and add a distinguishing cue.")
+    elif len(domain) > len(NATURE):
+        warnings.append(f"Check that the {len(domain)} groups are distinguishable at reading size.")
+    return domain
 
-    sources = list(dict.fromkeys(origins[label] for label in domain))
-    if "legacy" in sources or "legacy protected" in sources:
-        sources = list(dict.fromkeys([*entry.get("sources", []), *sources]))
-    if len(set(colors.values())) < len(colors):
-        warnings.append("Some labels share a color. Check the encoded variable and provide another way to identify these labels.")
-    elif "Paired interpolation" in sources and len(domain) > len(NATURE):
-        warnings.append(f"The color key has {len(domain)} categories. Check that these are the intended groups and can be identified on the rendered marks.")
-    entry["colors"] = {label: colors[label] for label in domain}
-    entry["color_sources"] = {label: origins[label] for label in domain}
-    entry["sources"] = sources
-    if "description" in update:
-        entry["description"] = update["description"]
+
+def update_groups(state, request, warnings):
+    conflicts = import_groups(state)
+    if "groups" in request:
+        update = request["groups"]
+        allowed = {"labels", "colors", "data_colors", "color_source", "code_colors", "reference_colors"}
+        if not isinstance(update, dict) or set(update) - allowed:
+            raise ValueError("Use groups.labels, groups.colors or groups.data_colors")
+        selected = {"code_colors", "reference_colors"}.intersection(update)
+        if len(selected) > 1:
+            raise ValueError("Choose either code_colors or reference_colors for one comparison")
+        assign_groups(state, update, warnings, conflicts, inherit=next(iter(selected), None))
+    # Older callers may still address a variable. Keep these views synchronized.
+    for name, update in request.get("categorical", {}).items():
+        entry = state.setdefault("categorical", {}).setdefault(name, {})
+        if "palette" in update:
+            if not isinstance(update["palette"], list) or not update["palette"]:
+                raise ValueError("An explicit palette must be a nonempty array of hex colors")
+            entry["palette"] = [hex_color(c) for c in update["palette"]]
+            entry["palette_name"] = update.get("palette_name", "user")
+        if "description" in update:
+            entry["description"] = update["description"]
+        domain = assign_groups(state, update, warnings, conflicts, entry.get("palette"))
+        entry.setdefault("colors", {}).update({k: state["groups"][k] for k in domain})
+    for entry in state.get("categorical", {}).values():
+        origins = entry.setdefault("color_sources", {})
+        for key in entry.get("colors", {}):
+            if key in state["groups"]:
+                entry["colors"][key] = state["groups"][key]
+                origins[key] = state["group_sources"].get(key, "legacy")
+        entry["sources"] = list(dict.fromkeys(origins.values()))
+    if conflicts:
+        warnings.append("Unresolved legacy groups: " + ", ".join(sorted(conflicts)[:5]))
 
 
 def scale_number(value):
@@ -233,28 +277,30 @@ def project_lock(directory):
         yield
 
 
-def write_json(path, data):
+def write_json(path, data, previous=None):
+    content = json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+    if content == previous:
+        return
     temporary = None
     try:
         with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as stream:
             temporary = Path(stream.name)
-            json.dump(data, stream, indent=2, ensure_ascii=False, allow_nan=False)
-            stream.write("\n")
+            stream.write(content)
         temporary.replace(path)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
 
 
-def update_project(project, request=None):
-    """Initialize or merge a partial update at the plotting project's root."""
+def update_project(project, request=None, *, preview=False):
+    """Resolve a project update. A preview never writes the style file."""
     project = Path(project).absolute()
     if request is None:
         request = {}
     if not project.is_dir():
         raise ValueError(f"Project path is not a directory: {project}")
-    if not isinstance(request, dict) or set(request) - {"style", "categorical_default", "categorical", "continuous"}:
-        raise ValueError("Expected a style update with style, categorical_default, categorical, or continuous keys")
+    if not isinstance(request, dict) or set(request) - {"style", "groups", "categorical_default", "categorical", "continuous"}:
+        raise ValueError("Expected a style update with style, groups, categorical_default, categorical, or continuous keys")
 
     directory = project / ".plotskill"
     directory.mkdir(exist_ok=True)
@@ -262,11 +308,11 @@ def update_project(project, request=None):
     warnings = []
     with project_lock(directory):
         if path.exists():
-            state = json.loads(path.read_text(encoding="utf-8"))
-            if not request and state["style"] == resolve_style(state["style"]):
-                return {"path": str(path), "warnings": warnings, "state": state}
+            previous = path.read_text(encoding="utf-8")
+            state = json.loads(previous)
         else:
-            state = {"theme": "cnsplots-0.5.0", "style": {}, "categorical": {}, "continuous": {}}
+            previous = None
+            state = {"theme": "cnsplots-0.5.0", "style": {}, "continuous": {}}
         state["style"] = resolve_style({**state["style"], **request.get("style", {})})
         if "categorical_default" in request:
             palette = request["categorical_default"]
@@ -279,13 +325,11 @@ def update_project(project, request=None):
                     "name": palette.get("name", "user"),
                     "colors": [hex_color(color) for color in palette["colors"]],
                 }
-        for name, update in request.get("categorical", {}).items():
-            scope_warnings = []
-            update_categories(state["categorical"].setdefault(name, {}), update, scope_warnings, state.get("categorical_default"))
-            warnings.extend(f"{name}: {warning}" for warning in scope_warnings)
+        update_groups(state, request, warnings)
         for name, update in request.get("continuous", {}).items():
             state["continuous"][name] = resolve_continuous({**state["continuous"].get(name, {}), **update})
-        write_json(path, state)
+        if not preview:
+            write_json(path, state, previous)
     return {"path": str(path), "warnings": warnings, "state": state}
 
 
@@ -308,9 +352,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", type=Path, default=Path.cwd(), help="Working project root")
     parser.add_argument("--update", help="Style update as a JSON file, JSON object, or - for stdin")
+    parser.add_argument("--preview", action="store_true", help="Resolve without saving assignments")
     args = parser.parse_args()
     try:
-        result = update_project(args.project, read_update(args.update))
+        result = update_project(args.project, read_update(args.update), preview=args.preview)
     except (OSError, ValueError, TypeError, AttributeError) as error:
         parser.exit(1, f"nature-plot-studio: {error}\n")
     print(json.dumps(result))

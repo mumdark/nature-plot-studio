@@ -4,9 +4,11 @@ description: >-
   Create, revise, audit, and export static charts and scientific figures.
   Use for 画图、作图、出图、数据可视化、科研绘图、论文配图、多面板图、改图、审图、统一配色 and submission-ready figures.
   Also use when asked to make or review a graphical abstract or a mechanism schematic.
-  Applies a consistent visual theme and saves project colors in .plotskill/.
+  Reuse existing plotting code (复用绘图代码、原脚本换数据) or reproduce a reference
+  figure (复现论文图片、按参考图重绘). Apply the default theme to new designs
+  and share group colors across figures in .plotskill/.
 metadata:
-  version: "2.2.13"
+  version: "2.3.0"
 ---
 
 # Nature Plot Studio
@@ -14,6 +16,18 @@ metadata:
 ## First: Select the skill version
 
 Before planning each drawing task or loading any drawing resources, run the [version-selection instructions](references/upstream-sync.md) once. Use an available GitHub or Git tool to check the `main` commit of `mumdark/nature-plot-studio`. If it differs from the local version, select the complete snapshot for that commit. If the check or update cannot finish promptly, use the last complete local version. A batch checks once and uses one version throughout. Honor explicitly pinned versions and requests to work offline. When reading a selected snapshot, skip its version-selection section for this task and resolve its drawing instructions, references and scripts from that snapshot.
+
+## Choose a mode per figure
+
+Decide from what the user wants to preserve. A batch can mix modes. Unrelated scripts or images in the directory do not establish intent. Honor explicit choices, output requirements and the scope of each requested edit.
+
+- **Create** is the default for new visualizations, general redesigns and the existing styling, review and export workflow. Continue below without loading either additional guide.
+- **[Reuse](references/reuse.md)** when the user wants a particular plotting implementation run or retained, including with new inputs. Prefer matching original code when both code and an image establish the target. If the user requires a specific script, locate it or report what is missing. Never silently substitute another implementation.
+- **[Reproduce](references/reproduce.md)** when a particular image defines the target appearance and no matching code is supplied. Follow the source search in that guide. Switch to Reuse if the original implementation is found and fits the request.
+
+A targeted edit stays in its mode. Change only the requested properties, shared project colors and essential data adaptations. For Reuse and Reproduce follow the selected guide and [shared color rules](references/project-style.md#reuse-and-reproduce) only. Skip the entire Create workflow, including its default theme and theme-specific export checks.
+
+## Create only — all remaining sections
 
 Choose the data preparation, representation, coordinates and layout from the user's question. Apply the cnsplots 0.5.0 visual theme to that design. Honor the requested output directory (create it if needed), names, dimensions and formats.
 
@@ -35,8 +49,8 @@ Keep the chosen point sizes during layout. Use measured rows, columns or label b
 
 Use the project directory named in the request as the root, falling back to the working directory when none is named. Resolve relative output paths against that same root. Initialize or merge `.plotskill/style.json` there with the [registry](references/project-style.md). Keep existing assignments across figures. User-specified settings take precedence within their stated scope.
 
-- When color identifies categories, confirm what each value represents in the source, then compare the full known domain with the categories visible in this figure. Resolve technical identifiers to semantic categories when the source defines that relationship. Register a separate scope for each distinct variable and bind each mark and key to its label's saved color, including in subsets. For a new domain use Nature in order up to 10 labels. Above 10, use RGB interpolation of the ten RColorBrewer Paired anchors across the full domain. Reserve `categorical_default` for an explicitly requested project palette.
-- Pass labels alone for automatic choices. Record colors inherited from data as `source data` and use the user assignment for an explicit user choice.
+- For categorical colors, use **one project-wide group table**. Look up the actual group names in `state["groups"]` before choosing colors. Never key by column, file, plot type or an invented scope. Resolve technical IDs from documented metadata. Keep exact case and spelling. A shared name means a shared color across variables, sessions and backends.
+- Register all known groups for the comparison before subsetting. Only an explicit user request to recolor groups changes saved colors. Otherwise use saved colors first, then source metadata for new groups, the project palette, and finally Nature (up to 10 groups) or RGB interpolation of the ten RColorBrewer Paired anchors (above 10). Count groups in this comparison, not the entire registry. Use the returned mapping for marks and keys. Keep single-figure changes local.
 - For continuous color, choose a scale appropriate to the quantity. Share its units, limits, transform and color stops wherever the same values should look alike. Give missing values a distinct treatment when present.
 - Apply the theme on each execution path that writes figures, including standalone and batch runs. Construct, annotate, lay out and export inside the active theme scope. Use the Matplotlib entry below with the skill's `scripts/` on the import path. In ggplot2, use `with_cnsplot_theme(state$style, { ... })` and bind the named scale. With a specialized renderer, set the equivalent font, stroke and guide properties on the objects it creates. See the [theme and adapter reference](references/visual-theme.md).
 
@@ -47,15 +61,15 @@ from text_layout import save_figure
 
 project_root = Path(project_directory).absolute()
 destination = project_root / output_file
-# Supply the variable's meaning and full label domain when color identifies categories.
-request = {"categorical": {scope: {"description": meaning, "labels": list(domain)}}}
+# Register the full set of group names before drawing a subset.
+request = {"groups": {"labels": list(domain)}}
 with project_theme(project_root, update=request) as state:
-    colors = state["categorical"][scope]["colors"]
+    colors = state["groups"]
     fig = build_figure(data, colors, width_mm=reading_width)  # Agent-defined figure
     save_figure(fig, destination)  # Pass colored_text for deliberate text colors.
 ```
 
-For exact user-specified project assignments, include their label-to-hex dictionary as `colors` in the scope request. With no new scales or settings, omit `update` and use the saved style.
+Use `groups.colors` only for explicit user assignments and `groups.data_colors` for colors from metadata. Never submit automatic choices as user assignments. With no new scales or settings, omit `update` and use the saved style.
 
 ## Style at reading size
 

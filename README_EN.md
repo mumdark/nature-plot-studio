@@ -2,12 +2,13 @@
 
 [简体中文](README.md) · English
 
-A Codex skill for preparing figures for submission to Cell, Nature, Science, and leading journals in their portfolios. Use it to create figures from data or give existing plots a consistent style.
+A Codex skill for preparing figures for submission to Cell, Nature, Science, and leading journals in their portfolios. The agent chooses a mode for each figure.
 
-- Keep fonts, line weights, ticks, and legends consistent.
-- Save project colors so the same category has the same color across figures.
-- Check the exported figure for small text, overlap, and clipping at its intended size.
-- Reuse layout results to check alignment, connections, and regions that need separate space.
+- **Create** figures from data or restyle existing plots. Check readability, clipping and alignment.
+- **[Reuse](references/reuse.md)** the original plotting code. Keep the layout and export dimensions, expanding space when the data require it.
+- **[Reproduce](references/reproduce.md)** a reference figure. Look for the authors’ code first. If unavailable, reconstruct the design with the target data.
+
+All three modes share group colors in `.plotskill/style.json`. Reuse and Reproduce preserve the original design except for project colors, requested edits and necessary data adaptations.
 
 Includes adapters for Matplotlib and ggplot2.
 
