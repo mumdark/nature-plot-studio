@@ -5,8 +5,8 @@
 A Codex skill for preparing figures for submission to Cell, Nature, Science, and leading journals in their portfolios. The agent chooses a mode for each figure.
 
 - **Create** figures from data or restyle existing plots. Check readability, clipping and alignment.
-- **[Reuse](references/reuse.md)** the original plotting code. Keep the layout and export dimensions, expanding space when the data require it.
-- **[Reproduce](references/reproduce.md)** a reference figure. Look for the authors’ code first. If unavailable, reconstruct the design with the target data.
+- **Reuse** the original plotting code. Keep the layout and export dimensions, expanding space when the data require it.
+- **Reproduce** a reference figure. Look for the authors’ code first. If unavailable, reconstruct the design with the target data.
 
 All three modes share group colors in `.plotskill/style.json`. Reuse and Reproduce preserve the original design except for project colors, requested edits and necessary data adaptations.
 
